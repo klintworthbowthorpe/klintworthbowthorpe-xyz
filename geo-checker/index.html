@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Agent &amp; Crawler Readiness Self-Checker — Bowthorpe Klintworth</title>
+  <meta name="description" content="Zero-upload client-side checker for AI Agent &amp; Crawler Readiness: audit raw no-JS HTML readability, robots.txt AI crawler rules (GPTBot, ClaudeBot, PerplexityBot, OAI-SearchBot), and JSON-LD schema in seconds." />
+  <style>
+    :root {
+      --bg: var(--color-background-primary, #f8fafc);
+      --surface: #ffffff;
+      --text: var(--color-text-primary, #0f172a);
+      --muted: #475569;
+      --border: var(--color-border-primary, #e2e8f0);
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --ok: #15803d;
+      --ok-bg: #f0fdf4;
+      --warn: #b45309;
+      --warn-bg: #fffbeb;
+      --bad: #b91c1c;
+      --bad-bg: #fef2f2;
+      --radius: 14px;
+      --font: var(--font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: var(--color-background-primary, #09090b);
+        --surface: #18181b;
+        --text: var(--color-text-primary, #f4f4f5);
+        --muted: #a1a1aa;
+        --border: var(--color-border-primary, #27272a);
+        --accent: #3b82f6;
+        --accent-soft: #172554;
+        --ok: #4ade80;
+        --ok-bg: #052e16;
+        --warn: #fbbf24;
+        --warn-bg: #451a03;
+        --bad: #f87171;
+        --bad-bg: #450a0a;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px 16px 40px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      line-height: 1.5;
+    }
+    .wrap { max-width: 920px; margin: 0 auto; }
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+    h1 { font-size: 24px; line-height: 1.25; margin: 0 0 6px; letter-spacing: -0.02em; }
+    .sub { color: var(--muted); font-size: 14px; margin: 0; max-width: 640px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+    .row { display: grid; gap: 12px; grid-template-columns: 1fr; }
+    @media (min-width: 700px) { .row-2 { grid-template-columns: 1fr 1fr; } .row-3 { grid-template-columns: repeat(3, 1fr); } }
+    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+    input, textarea {
+      width: 100%;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font: inherit;
+      font-size: 13px;
+    }
+    textarea { min-height: 104px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; resize: vertical; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+    button {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 9px 14px;
+      border-radius: 10px;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    button:hover { opacity: 0.92; }
+    .score-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .score-num { font-size: 36px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+    .pill.ok { background: var(--ok-bg); color: var(--ok); }
+    .pill.warn { background: var(--warn-bg); color: var(--warn); }
+    .pill.bad { background: var(--bad-bg); color: var(--bad); }
+    .check-card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      background: var(--bg);
+    }
+    .check-card h3 { font-size: 14px; margin: 8px 0 4px; }
+    .check-card p { font-size: 13px; color: var(--muted); margin: 0; }
+    pre {
+      margin: 8px 0 0;
+      padding: 12px;
+      border-radius: 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      overflow-x: auto;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+    .cta {
+      border: 1px solid var(--accent);
+      background: var(--accent-soft);
+      border-radius: var(--radius);
+      padding: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+    }
+    .cta h2 { font-size: 17px; margin: 0 0 4px; }
+    .cta p { font-size: 13px; color: var(--muted); margin: 0; max-width: 560px; }
+    .btn-link {
+      display: inline-block;
+      text-decoration: none;
+      background: var(--accent);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .muted-note { font-size: 12px; color: var(--muted); margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <div>
+        <span class="badge">Zero-Upload · Runs 100% in Browser</span>
+        <h1>AI Agent &amp; Crawler Readiness Self-Checker</h1>
+        <p class="sub">Check whether AI crawlers and agents (ChatGPT, Perplexity, Claude) can read your raw HTML without JS hydration, access your pages via <code>robots.txt</code>, and parse your JSON-LD schema.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row row-2">
+        <div>
+          <label for="siteUrl">Product URL</label>
+          <input id="siteUrl" type="text" placeholder="https://yourproduct.com" value="https://sample-saas.dev" />
+        </div>
+        <div>
+          <label for="productName">Product Name &amp; 1-Line Pitch</label>
+          <input id="productName" type="text" placeholder="AcmeFlow — Automated webhook router for SaaS" value="SampleFlow — Zero-config webhook debugger for indie devs" />
+        </div>
+      </div>
+
+      <div class="row row-2" style="margin-top: 12px;">
+        <div>
+          <label for="htmlInput">Homepage &lt;head&gt; / HTML snippet</label>
+          <textarea id="htmlInput" placeholder="Paste your homepage HTML or <head> tags..."></textarea>
+        </div>
+        <div>
+          <label for="robotsInput">robots.txt content (optional)</label>
+          <textarea id="robotsInput" placeholder="Paste your /robots.txt (leave blank if 404)..."></textarea>
+        </div>
+      </div>
+
+      <div style="margin-top: 12px;">
+        <label for="llmsInput">Optional /llms.txt content (secondary reference only)</label>
+        <textarea id="llmsInput" style="min-height: 72px;" placeholder="Optional: paste /llms.txt if you use one..."></textarea>
+      </div>
+
+      <div class="actions">
+        <button class="primary" id="runBtn" type="button">Run 3-Point Readiness Audit</button>
+        <button id="sampleBtn" type="button">Load Sample SaaS (With Gaps)</button>
+        <button id="clearBtn" type="button">Clear</button>
+      </div>
+    </div>
+
+    <div class="card" id="resultsCard">
+      <div class="score-box">
+        <div>
+          <div style="font-size: 13px; color: var(--muted); font-weight: 600;">AI Readiness Score (3 Core Checks)</div>
+          <div class="score-num" id="scoreVal">-- / 100</div>
+        </div>
+        <div id="scoreSummary" class="pill warn">Ready to audit</div>
+      </div>
+
+      <div class="row row-3" style="margin-top: 16px;" id="checksGrid"></div>
+
+      <div style="margin-top: 16px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <strong style="font-size: 13px;">Free Starter <code>llms.txt</code> Template (Ready to Deploy)</strong>
+          <button id="copyLlmsBtn" type="button">Copy llms.txt</button>
+        </div>
+        <pre id="llmsOutput"></pre>
+      </div>
+    </div>
+
+    <div class="cta">
+      <div>
+        <h2>Need This Fixed in 48 Hours? ($0 Upfront Loom Demo)</h2>
+        <p>For <strong>$149 flat (PayPal Business Invoice)</strong>, I fix your no-JS HTML readability, AI crawler rules, and JSON-LD schema, then send a 2-minute Loom demo before you pay. Need only a 30-prompt AI citation report? <strong>$19 flat via PayPal</strong>.</p>
+        <div class="muted-note">Direct contact: hello@klintworthbowthorpe.cv · Zero subscription, no Contra fees.</div>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <a class="btn-link" id="mailtoCta" href="mailto:hello@klintworthbowthorpe.cv?subject=48h%20AI%20Readiness%20Fix%20(%24149%20Loom%20First)">Request $149 Loom-First Fix</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SAMPLE = {
+      url: "https://sample-saas.dev",
+      name: "SampleFlow — Zero-config webhook debugger for indie devs",
+      html: `<head>\n  <title>SampleFlow</title>\n</head>`,
+      robots: `User-agent: *\nDisallow: /api/\nUser-agent: GPTBot\nDisallow: /`,
+      llms: ``
+    };
+
+    function evaluateGeo(input) {
+      const url = (input.url || "").trim() || "https://example.com";
+      const name = (input.name || "").trim() || "Your Product";
+      const html = input.html || "";
+      const robots = input.robots || "";
+      const llms = (input.llms || "").trim();
+
+      let score = 0;
+      const checks = [];
+
+      // 1. Raw HTML Readability (No-JS) check
+      const strippedText = html
+        .replace(/<script[\s\S]*?<\/script>/gi, " ")
+        .replace(/<style[\s\S]*?<\/style>/gi, " ")
+        .replace(/<[^>]+>/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+      const hasH1 = /<h1[\s>]/i.test(html);
+      const isSpaShell = /id=["'](root|app|__next)["'][^>]*>\s*<\/div>/i.test(html) && strippedText.length < 180;
+
+      if (!html.trim()) {
+        checks.push({
+          title: "1. Raw HTML Readability (No-JS)",
+          status: "bad",
+          label: "FAIL · Empty",
+          detail: "No HTML provided. Most AI crawlers and agents do not execute client-side JavaScript—server-rendered copy is required."
+        });
+      } else if (isSpaShell || strippedText.length < 120 || !hasH1) {
+        score += 15;
+        checks.push({
+          title: "1. Raw HTML Readability (No-JS)",
+          status: "warn",
+          label: "WARN · Thin / JS-Gated",
+          detail: "Raw HTML lacks an <h1> or substantial server-rendered text. AI crawlers that skip JS hydration see an almost empty page."
+        });
+      } else {
+        score += 40;
+        checks.push({
+          title: "1. Raw HTML Readability (No-JS)",
+          status: "ok",
+          label: "PASS · Readable",
+          detail: "Server-rendered <h1> and descriptive body copy are present in raw HTML without requiring JS execution."
+        });
+      }
+
+      // 2. robots.txt AI crawler check
+      const blockedBots = ["GPTBot", "ClaudeBot", "PerplexityBot", "OAI-SearchBot"].filter((bot) => {
+        const re = new RegExp(`User-agent:\\s*${bot}[\\s\\S]{0,120}?Disallow:\\s*/(?:\\s|$)`, "i");
+        return re.test(robots);
+      });
+      if (!robots.trim()) {
+        score += 15;
+        checks.push({
+          title: "2. robots.txt AI Crawlers",
+          status: "warn",
+          label: "WARN · Missing",
+          detail: "No robots.txt found. Add explicit Allow rules for OAI-SearchBot, PerplexityBot, and ClaudeBot plus Sitemap."
+        });
+      } else if (blockedBots.length > 0) {
+        checks.push({
+          title: "2. robots.txt AI Crawlers",
+          status: "bad",
+          label: "FAIL · Blocked",
+          detail: `Blocking ${blockedBots.join(", ")} at root prevents AI search engines from citing fresh product pages.`
+        });
+      } else {
+        score += 30;
+        checks.push({
+          title: "2. robots.txt AI Crawlers",
+          status: "ok",
+          label: "PASS · Open",
+          detail: "No root-level AI search crawler blocks detected in robots.txt."
+        });
+      }
+
+      // 3. HTML Metadata & JSON-LD check
+      const hasJsonLd = /application\/ld\+json/i.test(html);
+      const hasMetaDesc = /<meta[^>]+name=["']description["'][^>]+content=["'][^"']{20,}/i.test(html);
+      const titleMatch = html.match(/<title>([^<]+)<\/title>/i);
+      const titleLen = titleMatch ? titleMatch[1].trim().length : 0;
+
+      if (hasJsonLd && hasMetaDesc && titleLen >= 20) {
+        score += 30;
+        checks.push({
+          title: "3. JSON-LD & Metadata",
+          status: "ok",
+          label: "PASS · Structured",
+          detail: "JSON-LD schema, descriptive <title>, and meta description are all present."
+        });
+      } else {
+        const gaps = [];
+        if (!hasJsonLd) gaps.push("missing JSON-LD (SoftwareApplication)");
+        if (!hasMetaDesc) gaps.push("missing meta description");
+        if (titleLen < 20) gaps.push("title too short/generic");
+        score += (hasJsonLd ? 15 : 0) + (hasMetaDesc ? 10 : 0);
+        checks.push({
+          title: "3. JSON-LD & Metadata",
+          status: hasJsonLd ? "warn" : "bad",
+          label: hasJsonLd ? "WARN · Partial" : "FAIL · Unstructured",
+          detail: `Detected: ${gaps.join(", ")}. AI answer engines rely on schema + clear positioning to classify your tool.`
+        });
+      }
+
+      const llmsTemplate = `# ${name.split("—")[0].trim()}\n\n> ${name}\n\n## Core Product\n- [Homepage](${url}): Product overview and key use cases\n- [Pricing](${url.replace(/\/$/, "")}/pricing): Plans and transparent pricing\n- [Documentation](${url.replace(/\/$/, "")}/docs): Quickstart and API reference\n`;
+
+      return { score, checks, llmsTemplate, url, name };
+    }
+
+    function render() {
+      const res = evaluateGeo({
+        url: document.getElementById("siteUrl").value,
+        name: document.getElementById("productName").value,
+        html: document.getElementById("htmlInput").value,
+        robots: document.getElementById("robotsInput").value,
+        llms: document.getElementById("llmsInput").value
+      });
+
+      document.getElementById("scoreVal").textContent = `${res.score} / 100`;
+      const summary = document.getElementById("scoreSummary");
+      if (res.score >= 80) {
+        summary.className = "pill ok";
+        summary.textContent = "Strong AI Search Readiness";
+      } else if (res.score >= 45) {
+        summary.className = "pill warn";
+        summary.textContent = "Partial Visibility · Fix Gaps";
+      } else {
+        summary.className = "pill bad";
+        summary.textContent = "Low AI Visibility · High Leakage";
+      }
+
+      const grid = document.getElementById("checksGrid");
+      grid.innerHTML = res.checks.map((c) => `
+        <div class="check-card">
+          <span class="pill ${c.status}">${c.label}</span>
+          <h3>${c.title}</h3>
+          <p>${c.detail}</p>
+        </div>
+      `).join("");
+
+      document.getElementById("llmsOutput").textContent = res.llmsTemplate;
+      const mailto = `mailto:hello@klintworthbowthorpe.cv?subject=${encodeURIComponent("48h AI Readiness Fix ($149 Loom First) - " + res.url)}&body=${encodeURIComponent("Hi,\n\nI ran the free AI Agent & Crawler Readiness checker on " + res.url + " (Score: " + res.score + "/100).\nPlease send a 2-minute Loom demo of the fix first ($149 flat via PayPal Business Invoice upon approval).\n")}`;
+      document.getElementById("mailtoCta").href = mailto;
+    }
+
+    document.getElementById("runBtn").addEventListener("click", render);
+    document.getElementById("sampleBtn").addEventListener("click", () => {
+      document.getElementById("siteUrl").value = SAMPLE.url;
+      document.getElementById("productName").value = SAMPLE.name;
+      document.getElementById("htmlInput").value = SAMPLE.html;
+      document.getElementById("robotsInput").value = SAMPLE.robots;
+      document.getElementById("llmsInput").value = SAMPLE.llms;
+      render();
+    });
+    document.getElementById("clearBtn").addEventListener("click", () => {
+      ["htmlInput", "robotsInput", "llmsInput"].forEach((id) => { document.getElementById(id).value = ""; });
+      render();
+    });
+    document.getElementById("copyLlmsBtn").addEventListener("click", () => {
+      const txt = document.getElementById("llmsOutput").textContent;
+      if (navigator.clipboard) navigator.clipboard.writeText(txt).catch(() => {});
+      document.getElementById("copyLlmsBtn").textContent = "Copied!";
+      setTimeout(() => { document.getElementById("copyLlmsBtn").textContent = "Copy llms.txt"; }, 1500);
+    });
+
+    // Initialize with sample
+    document.getElementById("sampleBtn").click();
+  </script>
+</body>
+</html>
