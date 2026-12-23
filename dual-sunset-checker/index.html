@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Solana Excess Rent & Dec 31 Dual-Sunset Verifier</title>
+<style>
+  :root { --bg:#0b0f17; --card:#131a27; --line:#243044; --txt:#e7edf7; --mut:#94a3b8; --acc:#38bdf8; --ok:#22c55e; --warn:#f59e0b; --bad:#ef4444; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--txt); padding:20px; }
+  .wrap { max-width:820px; margin:0 auto; }
+  h1 { font-size:20px; margin:0 0 6px; }
+  .sub { color:var(--mut); margin:0 0 18px; font-size:13px; }
+  .tabs { display:flex; gap:8px; margin-bottom:16px; }
+  .tab { background:var(--card); border:1px solid var(--line); color:var(--txt); padding:9px 14px; border-radius:8px; cursor:pointer; font-weight:600; }
+  .tab.active { border-color:var(--acc); color:var(--acc); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px; margin-bottom:14px; }
+  .hidden { display:none; }
+  label { display:block; font-size:12px; color:var(--mut); margin-bottom:6px; }
+  input, textarea { width:100%; background:#0a0e16; border:1px solid var(--line); color:var(--txt); border-radius:8px; padding:10px 12px; font:13px/1.4 ui-monospace,SFMono-Regular,Consolas,monospace; }
+  textarea { min-height:92px; resize:vertical; }
+  .btn { background:var(--acc); color:#04121d; border:0; border-radius:8px; padding:9px 16px; font-weight:700; cursor:pointer; margin-top:10px; }
+  .btn.sec { background:#1e293b; color:var(--txt); border:1px solid var(--line); }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:10px; margin-top:14px; }
+  .kpi { background:#0a0e16; border:1px solid var(--line); border-radius:8px; padding:10px 12px; }
+  .kpi .k { font-size:11px; color:var(--mut); }
+  .kpi .v { font-size:18px; font-weight:700; margin-top:2px; }
+  .badge { display:inline-block; padding:3px 10px; border-radius:999px; font-weight:700; font-size:12px; }
+  .GREEN { background:rgba(34,197,94,.16); color:var(--ok); border:1px solid var(--ok); }
+  .YELLOW { background:rgba(245,158,11,.16); color:var(--warn); border:1px solid var(--warn); }
+  .RED { background:rgba(239,68,68,.16); color:var(--bad); border:1px solid var(--bad); }
+  ul { margin:8px 0 0 18px; padding:0; }
+  code { background:#0a0e16; padding:2px 5px; border-radius:4px; font-size:12px; }
+  .cta { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; font-size:13px; color:var(--mut); }
+  .cta strong { color:var(--txt); }
+  canvas { width:100%; max-width:560px; border-radius:10px; border:1px solid var(--line); margin-top:10px; display:block; }
+  .note { font-size:11.5px; color:var(--mut); margin-top:10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Solana Excess Rent & Dec 31 Dual-Sunset Verifier</h1>
+  <p class="sub">Read-only · Zero wallet connection · Zero signing · Client-side only. Live-checks Solana 165-byte rent minimum (reduced to 754,475 lamports) and verifies Velocity / Relay Vaults Dec 31, 2026 sunset links.</p>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="rent">1. Solana Excess Rent</button>
+    <button class="tab" data-tab="sunset">2. Dec 31 Refund Link Check</button>
+  </div>
+
+  <section id="tab-rent" class="card">
+    <label for="solAddr">Public Solana Address (read-only — never paste seed phrases or private keys)</label>
+    <input id="solAddr" placeholder="Paste public Solana wallet address (base58)" />
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn" id="runRent">Scan Excess Rent</button>
+      <button class="btn sec" id="makeCardRent">Download Privacy Card (PNG)</button>
+    </div>
+    <div id="rentStatus" class="note">Live minimum rent lookup runs directly against public Solana RPC.</div>
+    <div id="rentOut" class="grid hidden"></div>
+    <div class="note">
+      Mutually exclusive math: empty accounts count full closeable rent; non-empty accounts count only <code>lamports - minRent</code> (<code>WithdrawExcessLamports</code>). Zero double-counting. Execute changes yourself only via official CLI/wallet tools.
+    </div>
+  </section>
+
+  <section id="tab-sunset" class="card hidden">
+    <label for="linkInput">Paste any Velocity, DFX, or Relay Vaults URL or DM message</label>
+    <textarea id="linkInput" placeholder="e.g. https://velocity.exchange/blog/velocity-wind-down-faq  or paste a suspicious refund DM..."></textarea>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn" id="runVerify">Verify Link / Message</button>
+      <button class="btn sec" id="makeCardSunset">Download Privacy Card (PNG)</button>
+    </div>
+    <div id="verifyOut" style="margin-top:14px"></div>
+    <div class="note">
+      Official allowlist only: <code>velocity.exchange</code> (Dec 31 app shutdown; Jan 1–7 auto-return, NO signature), <code>dfx.drift.trade</code> (pro-rata, NOT 1:1 USDT), <code>docs.relay.link</code> / <code>relay.link</code> (Dec 31 UI sunset; direct ERC-4626 contract withdrawals remain permissionless).
+    </div>
+  </section>
+
+  <div class="card hidden" id="cardPreviewWrap">
+    <label>Privacy-redacted share card (address and exact balance removed)</label>
+    <canvas id="shareCanvas" width="1120" height="580"></canvas>
+  </div>
+
+  <div class="card cta">
+    <div>
+      <strong>Need batch wallet scans or continuous sunset/rent alerts?</strong><br/>
+      Batch CSV report: <strong>$19 USDC</strong> one-time · Ongoing monitoring: <strong>$149/yr</strong> · Contact: <code>hello@klintworthbowthorpe.cv</code>
+    </div>
+    <a href="https://klintworthbowthorpe.xyz" target="_blank" rel="noopener" style="color:var(--acc);font-weight:700;text-decoration:none">klintworthbowthorpe.xyz →</a>
+  </div>
+  <p class="note">Disclaimer: Read-only informational tool. Not financial, legal, or tax advice. Verify all official announcements directly. Do not use where prohibited by local law.</p>
+</div>
+
+<script>
+const TOKEN_PROGRAM_ID = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA";
+const TOKEN_2022_PROGRAM_ID = "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb";
+const RPC_ENDPOINTS = ["https://api.mainnet-beta.solana.com", "https://solana-rpc.publicnode.com"];
+const ALLOWLIST = {
+  "velocity.exchange": "Velocity Exchange — app shuts down Dec 31, 2026 00:00 UTC. Jan 1–7, 2027 auto-return requires NO claim site and NO wallet signature.",
+  "dfx.drift.trade": "DFX recovery portal — 2026-04-01 snapshot, deadline 2028-01-01. Pro-rata pool share, NOT 1:1 USDT.",
+  "docs.relay.link": "Relay Vaults docs — direct ERC-4626 contract withdraw guide after Dec 31 UI sunset.",
+  "relay.link": "Official Relay Protocol site."
+};
+const PHISH = [
+  [/\b(seed\s*phrase|recovery\s*phrase|private\s*key|mnemonic|12\s*words|24\s*words)\b/i, "RED", "Asks for seed phrase or private key — guaranteed scam."],
+  [/\b(claim\s*(your|now|refund|airdrop|velocity|relay)|urgent|expires?\s*in\s*\d+\s*(min|hour|h)|verify\s*wallet|sign\s*to\s*claim|connect\s*wallet\s*to\s*claim)\b/i, "RED", "Fake-claim / urgency / signature lure. Velocity auto-returns Jan 1–7, 2027 with NO signature."],
+  [/\b(1\s*:\s*1\s*(usdt|usdc|dollar)|guaranteed\s*(return|profit|refund))\b/i, "YELLOW", "Claims 1:1 or guaranteed payout. DFX redemption is pro-rata (NOT 1:1)."],
+  [/\b(bit\.ly|tinyurl\.com|t\.co|is\.gd|cutt\.ly)\b/i, "YELLOW", "Shortened URL hides real domain."],
+  [/\b(velocity|drift|dfx|relay)[a-z0-9-]*(claim|refund|airdrop|portal|app|verify|bonus)\./i, "RED", "Lookalike subdomain/domain impersonating Velocity, Drift, DFX, or Relay."]
+];
+
+let lastCard = { title: "Read-Only Safety Check", badge: "GREEN", line1: "Zero wallet connection · Zero signing", line2: "Verify at klintworthbowthorpe.xyz" };
+
+document.querySelectorAll(".tab").forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById("tab-rent").classList.toggle("hidden", btn.dataset.tab !== "rent");
+    document.getElementById("tab-sunset").classList.toggle("hidden", btn.dataset.tab !== "sunset");
+  };
+});
+
+async function rpcCall(method, params) {
+  let lastErr;
+  for (const url of RPC_ENDPOINTS) {
+    try {
+      const r = await fetch(url, { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({jsonrpc:"2.0",id:1,method,params}) });
+      if (!r.ok) { lastErr = new Error("HTTP " + r.status); continue; }
+      const j = await r.json();
+      if (j.error) throw new Error(j.error.message);
+      return { result: j.result, url };
+    } catch (e) { lastErr = e; }
+  }
+  throw lastErr || new Error("RPC failed");
+}
+
+function fmtSol(lamports) { return (Number(lamports) / 1e9).toFixed(6) + " SOL"; }
+function tierLabel(sol) {
+  if (sol <= 0) return "0 SOL recoverable";
+  if (sol < 0.05) return "Small tier (<0.05 SOL)";
+  if (sol < 0.5) return "Mid tier (0.05–0.5 SOL)";
+  return "High tier (0.5+ SOL)";
+}
+
+document.getElementById("runRent").onclick = async () => {
+  const addr = document.getElementById("solAddr").value.trim();
+  const status = document.getElementById("rentStatus");
+  const out = document.getElementById("rentOut");
+  if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(addr)) { status.textContent = "Enter a valid base58 public Solana address."; return; }
+  status.textContent = "Querying public Solana RPC (read-only)...";
+  try {
+    const minRes = await rpcCall("getMinimumBalanceForRentExemption", [165]);
+    const minRent = BigInt(minRes.result);
+    const [a1, a2] = await Promise.all([
+      rpcCall("getTokenAccountsByOwner", [addr, { programId: TOKEN_PROGRAM_ID }, { encoding: "jsonParsed" }]),
+      rpcCall("getTokenAccountsByOwner", [addr, { programId: TOKEN_2022_PROGRAM_ID }, { encoding: "jsonParsed" }])
+    ]);
+    const all = [...(a1.result.value || []), ...(a2.result.value || [])];
+    let closeC = 0, closeL = 0n, excC = 0, excL = 0n, lockC = 0;
+    for (const it of all) {
+      const lam = BigInt(it.account.lamports || 0);
+      const amt = String(it.account.data?.parsed?.info?.tokenAmount?.amount ?? "0");
+      if (amt === "0") { closeC++; closeL += lam; }
+      else if (lam > minRent) { excC++; excL += (lam - minRent); }
+      else lockC++;
+    }
+    const maxL = closeL + excL;
+    out.classList.remove("hidden");
+    out.innerHTML = [
+      ["Min 165B Rent (live)", minRent.toString() + " lamports"],
+      ["Token Accounts", String(all.length)],
+      ["Empty (closeable)", `${closeC} (${fmtSol(closeL)})`],
+      ["Excess Only (keep open)", `${excC} (${fmtSol(excL)})`],
+      ["Locked (no excess)", String(lockC)],
+      ["Max Recoverable (excl.)", fmtSol(maxL)]
+    ].map(([k,v]) => `<div class="kpi"><div class="k">${k}</div><div class="v">${v}</div></div>`).join("");
+    status.textContent = "Verified via " + minRes.url + " · Zero wallet connected.";
+    lastCard = { title: "Solana Excess Rent Scan (Redacted)", badge: "GREEN", line1: `165B min rent live: ${minRent.toString()} lamports`, line2: `${all.length} token accounts checked · ${tierLabel(Number(maxL)/1e9)}` };
+  } catch (e) {
+    status.textContent = "RPC rate-limited or blocked by CORS (" + e.message + "). Run local CLI: node check.mjs <PUBLIC_ADDRESS>.";
+  }
+};
+
+document.getElementById("runVerify").onclick = () => {
+  const raw = document.getElementById("linkInput").value.trim();
+  const urls = [...new Set(raw.match(/https?:\/\/[^\s"'<>)\]]+/gi) || [])];
+  const rank = { GREEN:0, YELLOW:1, RED:2 };
+  let verdict = "GREEN"; const reasons = []; const matched = [];
+  const bump = l => { if (rank[l] > rank[verdict]) verdict = l; };
+  for (const [re, sev, msg] of PHISH) if (re.test(raw)) { bump(sev); reasons.push(msg); }
+  for (const u of urls) {
+    try {
+      const p = new URL(u); const h = p.hostname.toLowerCase();
+      if (p.protocol !== "https:") { bump("YELLOW"); reasons.push("Non-HTTPS link: " + h); }
+      if (ALLOWLIST[h]) matched.push(`<strong>${h}</strong>: ${ALLOWLIST[h]}`);
+      else if (["velocity","drift","relay"].some(k => h.includes(k))) { bump("RED"); reasons.push("Unofficial lookalike domain: " + h); }
+      else { bump("YELLOW"); reasons.push("Domain not in official allowlist: " + h); }
+    } catch { bump("YELLOW"); reasons.push("Invalid URL detected."); }
+  }
+  if (!raw) { bump("YELLOW"); reasons.push("Paste a link or DM message first."); }
+  if (!urls.length && !reasons.length) { bump("YELLOW"); reasons.push("No URL detected — paste the exact link to check allowlist."); }
+  if (matched.length && !reasons.length) reasons.push("Matches official Velocity / DFX / Relay allowlist.");
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c])); }
+  document.getElementById("verifyOut").innerHTML =
+    `<span class="badge ${verdict}">${verdict === "GREEN" ? "OFFICIAL ALLOWLIST" : verdict === "RED" ? "HIGH RISK / PHISHING" : "CHECK CAREFULLY"}</span>` +
+    `<ul>${reasons.map(r => `<li>${esc(r)}</li>`).join("")}</ul>` +
+    (matched.length ? `<div class="note">${matched.join("<br/>")}</div>` : "");
+  lastCard = { title: "Dec 31 Dual-Sunset Link Check", badge: verdict, line1: `Verdict: ${verdict} · Velocity auto-returns Jan 1–7 (NO sign)`, line2: "Relay Vaults UI closes Dec 31 · Contract stays open" };
+};
+
+function drawCard() {
+  const wrap = document.getElementById("cardPreviewWrap"); wrap.classList.remove("hidden");
+  const cv = document.getElementById("shareCanvas"); const ctx = cv.getContext("2d");
+  ctx.fillStyle = "#0b0f17"; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.strokeStyle = lastCard.badge === "RED" ? "#ef4444" : lastCard.badge === "YELLOW" ? "#f59e0b" : "#22c55e";
+  ctx.lineWidth = 6; ctx.strokeRect(28, 28, cv.width - 56, cv.height - 56);
+  ctx.fillStyle = "#38bdf8"; ctx.font = "bold 28px system-ui,sans-serif"; ctx.fillText("SOLANA RENT & DEC 31 SUNSET VERIFIER", 72, 110);
+  ctx.fillStyle = "#e7edf7"; ctx.font = "bold 50px system-ui,sans-serif"; ctx.fillText(lastCard.title, 72, 195);
+  ctx.fillStyle = ctx.strokeStyle; ctx.font = "bold 36px system-ui,sans-serif"; ctx.fillText("STATUS: " + lastCard.badge, 72, 275);
+  ctx.fillStyle = "#cbd5e1"; ctx.font = "28px system-ui,sans-serif"; ctx.fillText(lastCard.line1, 72, 355); ctx.fillText(lastCard.line2, 72, 405);
+  ctx.fillStyle = "#94a3b8"; ctx.font = "24px ui-monospace,monospace"; ctx.fillText("Zero wallet connect · Zero signing · Privacy redacted · klintworthbowthorpe.xyz", 72, 505);
+  const a = document.createElement("a"); a.download = "sunset-safety-card.png"; a.href = cv.toDataURL("image/png"); a.click();
+}
+document.getElementById("makeCardRent").onclick = drawCard;
+document.getElementById("makeCardSunset").onclick = drawCard;
+</script>
+</body>
+</html>

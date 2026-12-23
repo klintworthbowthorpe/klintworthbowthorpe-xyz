@@ -170,6 +170,18 @@
     <div class="grid">
       <div class="card">
         <div>
+          <span class="tag">New &middot; Dec 31 Sunset + Solana</span>
+          <h3>Solana Excess Rent &amp; Dual-Sunset Verifier</h3>
+          <p>Live-checks Solana 165-byte rent minimum (reduced to 754,475 lamports, mutually exclusive recovery math) and verifies Velocity / DFX / Relay Vaults Dec 31 sunset links with redacted PNG share cards.</p>
+        </div>
+        <div class="row">
+          <a class="btn primary" href="./dual-sunset-checker/index.html">Open Verifier &rarr;</a>
+          <a class="btn" href="https://github.com/klintworthbowthorpe/velocity-winddown-reconciler" target="_blank" rel="noopener">Reconciler CLI</a>
+        </div>
+      </div>
+
+      <div class="card">
+        <div>
           <span class="tag">Updated &middot; AI Crawlers</span>
           <h3>AI Agent &amp; Crawler Readiness Checker</h3>
           <p>Score your site (0&ndash;100) for raw no-JS HTML readability, AI crawler rules (GPTBot, ClaudeBot, PerplexityBot, OAI-SearchBot), and JSON-LD schema.</p>
@@ -204,8 +216,30 @@
       </div>
     </div>
 
-    <h2>Open-Source Zero-Dependency MCP Servers</h2>
+    <h2>Open-Source Zero-Dependency Verification &amp; MCP Tools</h2>
     <div class="grid">
+      <div class="card">
+        <div>
+          <span class="tag">Node.js &ge;22 &middot; Dec 31 Window</span>
+          <h3>velocity-winddown-reconciler</h3>
+          <p>Read-only reconciliation and audit-proof CLI for Velocity Exchange Dec 31 shutdown and Jan 1&ndash;7 auto-refunds (dedupes events, flags DFX pro-rata &amp; phishing claims).</p>
+        </div>
+        <div class="row">
+          <a class="btn" href="https://github.com/klintworthbowthorpe/velocity-winddown-reconciler" target="_blank" rel="noopener">View Repository &rarr;</a>
+        </div>
+      </div>
+
+      <div class="card">
+        <div>
+          <span class="tag">Node.js &ge;22 &middot; Rule QA</span>
+          <h3>prediction-rule-diff</h3>
+          <p>Offline settlement-rule regression tester across 21 synthetic/counterfactual pairs (rounding thresholds, timezone cutoffs, cancellations, and manual-review routing).</p>
+        </div>
+        <div class="row">
+          <a class="btn" href="https://github.com/klintworthbowthorpe/prediction-rule-diff" target="_blank" rel="noopener">View Repository &rarr;</a>
+        </div>
+      </div>
+
       <div class="card">
         <div>
           <span class="tag">Node.js &ge;20 ESM</span>
